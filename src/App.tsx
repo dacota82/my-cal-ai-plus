@@ -1,11 +1,14 @@
 import { AppRoutes } from './routes/AppRoutes'
 import { AppShell } from './components/common/AppShell'
+import { MealProvider } from './context/MealContext'
 
 function App() {
   return (
-    <AppShell>
-      <AppRoutes />
-    </AppShell>
+    <MealProvider>
+      <AppShell>
+        <AppRoutes />
+      </AppShell>
+    </MealProvider>
   )
 }
 

@@ -28,7 +28,8 @@ export type CalculateNutritionResult =
   | { ok: true; nutrition: CalculatedNutrition }
   | { ok: false; error: IntakeGramsValidationError }
 
-function roundNutrient(value: number): number {
+/** Shared half-up rounding to NUTRITION_DECIMAL_PLACES. */
+export function roundNutritionValue(value: number): number {
   const factor = 10 ** NUTRITION_DECIMAL_PLACES
   return Math.round(value * factor) / factor
 }
@@ -97,10 +98,10 @@ export function calculateNutrition(
     ok: true,
     nutrition: {
       intakeGrams: grams,
-      caloriesKcal: roundNutrient(per100g.caloriesKcalPer100g * scale),
-      proteinG: roundNutrient(per100g.proteinGPer100g * scale),
-      carbohydratesG: roundNutrient(per100g.carbohydratesGPer100g * scale),
-      fatG: roundNutrient(per100g.fatGPer100g * scale),
+      caloriesKcal: roundNutritionValue(per100g.caloriesKcalPer100g * scale),
+      proteinG: roundNutritionValue(per100g.proteinGPer100g * scale),
+      carbohydratesG: roundNutritionValue(per100g.carbohydratesGPer100g * scale),
+      fatG: roundNutritionValue(per100g.fatGPer100g * scale),
     },
   }
 }

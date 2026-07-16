@@ -1,4 +1,6 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useMealContext } from '../../context/MealContext'
 import { findFoodById, localFoodCatalog } from '../../data/localFoodCatalog'
 import {
   calculateNutrition,
@@ -18,10 +20,14 @@ const fieldClassName =
 const labelClassName = 'block text-sm font-medium text-stone-800'
 
 export function ManualEntryForm() {
+  const navigate = useNavigate()
+  const { addMeal } = useMealContext()
+  const isSubmittingRef = useRef(false)
   const [draft, setDraft] = useState<ManualEntryDraft>({
     foodId: null,
     intakeGramsInput: '',
   })
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   const selectedFood = draft.foodId ? findFoodById(draft.foodId) : undefined
   const gramsValidation = validateIntakeGrams(draft.intakeGramsInput)
@@ -37,6 +43,9 @@ export function ManualEntryForm() {
     return calculateNutrition(toNutritionPer100g(selectedFood), parsed.grams)
   }, [selectedFood, draft.intakeGramsInput])
 
+  const canConfirm =
+    Boolean(selectedFood) && calculation?.ok === true && !isSubmitting
+
   const foodError =
     draft.foodId === null && draft.intakeGramsInput.trim().length > 0
       ? 'Catalog에서 음식을 선택해 주세요.'
@@ -51,6 +60,36 @@ export function ManualEntryForm() {
     setDraft({ foodId: null, intakeGramsInput: '' })
   }
 
+  function handleConfirm() {
+    if (!canConfirm || !selectedFood || !calculation?.ok) {
+      return
+    }
+    if (isSubmittingRef.current) {
+      return
+    }
+
+    isSubmittingRef.current = true
+    setIsSubmitting(true)
+
+    addMeal({
+      foodId: selectedFood.id,
+      foodName: selectedFood.displayNameKo,
+      confirmedGrams: calculation.nutrition.intakeGrams,
+      caloriesKcal: calculation.nutrition.caloriesKcal,
+      proteinG: calculation.nutrition.proteinG,
+      carbohydratesG: calculation.nutrition.carbohydratesG,
+      fatG: calculation.nutrition.fatG,
+      nutritionSource: selectedFood.source,
+      sourceName: selectedFood.sourceName,
+      isDemo: selectedFood.isDemo,
+    })
+
+    navigate('/', {
+      replace: false,
+      state: { mealAddedFeedback: '식사 기록이 추가되었습니다.' },
+    })
+  }
+
   return (
     <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-8">
       <section
@@ -61,7 +100,8 @@ export function ManualEntryForm() {
           입력
         </h3>
         <p className="mt-1 text-sm text-stone-600">
-          Catalog에서 음식을 고르고 섭취 중량(g)을 입력하면 계산값이 미리보기에 표시됩니다.
+          Catalog에서 음식을 고르고 섭취 중량(g)을 입력한 뒤 Preview를 확인하고, 명시적으로
+          식사를 추가하세요. 자동 저장되지 않습니다.
         </p>
 
         <div className="mt-4 flex flex-col gap-4">
@@ -127,13 +167,28 @@ export function ManualEntryForm() {
             ) : null}
           </div>
 
-          <button
-            type="button"
-            onClick={handleReset}
-            className="inline-flex min-h-11 items-center justify-center rounded-md border border-stone-400 bg-stone-50 px-4 text-sm font-medium text-stone-800 hover:bg-stone-100"
-          >
-            입력 초기화
-          </button>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <button
+              type="button"
+              onClick={handleReset}
+              className="inline-flex min-h-11 flex-1 items-center justify-center rounded-md border border-stone-400 bg-stone-50 px-4 text-sm font-medium text-stone-800 hover:bg-stone-100"
+            >
+              입력 초기화
+            </button>
+            <button
+              type="button"
+              onClick={handleConfirm}
+              disabled={!canConfirm}
+              className={[
+                'inline-flex min-h-11 flex-1 items-center justify-center rounded-md px-4 text-sm font-medium',
+                canConfirm
+                  ? 'bg-stone-800 text-white hover:bg-stone-700'
+                  : 'cursor-not-allowed bg-stone-200 text-stone-500',
+              ].join(' ')}
+            >
+              식사 추가
+            </button>
+          </div>
         </div>
       </section>
 
@@ -203,7 +258,7 @@ export function ManualEntryForm() {
                 <span className="font-medium">Source Type:</span> {selectedFood.source}
               </p>
               <p className="mt-2 text-xs text-stone-500">
-                실제 서비스 적용 전 데이터 Source 검증이 필요합니다. 이 값은 건강 권고가 아닙니다.
+                Preview만으로는 저장되지 않습니다. 「식사 추가」를 눌러야 기록됩니다.
               </p>
             </div>
           </div>
